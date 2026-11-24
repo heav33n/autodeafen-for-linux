@@ -1,0 +1,68 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  helper:
+    name: Tests and Linux helper
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Unit tests
+        run: tests/run.sh
+      - name: Build the helper
+        run: helper/build.sh
+      - name: Helper tests
+        run: python3 tests/helper_test.py build-helper/autodeafen-helper
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: helper
+          path: build-helper/autodeafen-helper
+          if-no-files-found: error
+
+  mod:
+    name: Windows mod
+    needs: helper
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: helper
+          path: build-helper
+      # The SDK version comes from mod.json. No caches, so a release never
+      # contains anything left over from another run.
+      - name: Build the mod
+        id: build
+        uses: geode-sdk/build-geode-mod@dce36b35e1c3d9d8af92347760b12eba3caf4004 # main, 2026-11-23
+        with:
+          sdk: given
+          cli: v4.0.2
+          target: Win64
+          build-config: RelWithDebInfo
+          use-lto: false
+          ccache-variant: ""
+          use-cpm-cache: false
+      - name: Check the finished mod
+        shell: bash
+        env:
+          OUTPUT: ${{ steps.build.outputs.build-output }}
+        run: python tests/check_package.py "$OUTPUT/heav33n.autodeafen-for-linux.geode"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mod
+          path: ${{ steps.build.outputs.build-output }}/heav33n.autodeafen-for-linux.geode
+          if-no-files-found: error

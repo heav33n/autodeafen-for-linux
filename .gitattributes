@@ -1,0 +1,3 @@
+# Windows would give the helper's script line endings that Linux cannot run.
+* text=auto eol=lf
+*.png binary

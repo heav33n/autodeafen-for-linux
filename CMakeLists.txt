@@ -19,15 +19,17 @@ add_library(${PROJECT_NAME} SHARED
 target_link_libraries(${PROJECT_NAME} ws2_32 advapi32)
 
 if (NOT DEFINED ENV{GEODE_SDK})
-    message(FATAL_ERROR "Set GEODE_SDK to a Geode v6.0.0-beta.2 SDK")
+    message(FATAL_ERROR "Set GEODE_SDK to the Geode SDK that mod.json asks for")
 endif()
+
+file(TO_CMAKE_PATH "$ENV{GEODE_SDK}" GEODE_SDK_DIR)
 
 # Keeps the builder's folder names out of the finished mod.
 add_compile_options(
     -ffile-prefix-map=${CMAKE_SOURCE_DIR}=.
     -ffile-prefix-map=${CMAKE_BINARY_DIR}=build
-    -ffile-prefix-map=$ENV{GEODE_SDK}=geode
+    -ffile-prefix-map=${GEODE_SDK_DIR}=geode
 )
 target_link_options(${PROJECT_NAME} PRIVATE "LINKER:/PDBALTPATH:%_PDB%")
-add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
+add_subdirectory(${GEODE_SDK_DIR} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 setup_geode_mod(${PROJECT_NAME})

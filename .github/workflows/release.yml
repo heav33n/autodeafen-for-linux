@@ -1,0 +1,58 @@
+name: Release
+
+# Push a tag that matches the version in mod.json, such as v0.1.0. This makes a
+# draft, so the file can be tried in the game before anyone else sees it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches mod.json
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compare
+        run: |
+          version=$(jq -r .version mod.json)
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but mod.json says $version"
+            exit 1
+          fi
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: mod
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum heav33n.autodeafen-for-linux.geode > SHA256SUMS
+          {
+            echo "Put the \`.geode\` file in \`Geometry Dash/geode/mods\` and start the game."
+            echo "It is the Windows version, for Geometry Dash running on Linux through Proton or Wine."
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 SHA256SUMS)\`"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --prerelease --verify-tag \
+            --title "AutoDeafen for Linux $GITHUB_REF_NAME" --notes-file notes.md \
+            heav33n.autodeafen-for-linux.geode SHA256SUMS
