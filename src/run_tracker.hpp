@@ -29,6 +29,7 @@ inline RunConfig sanitized(RunConfig config) {
 class RunTracker {
     bool m_deafened = false;
     bool m_over = false;
+    bool m_paused = false;
 
     static bool inRange(RunConfig config, float percent) {
         return percent >= config.start && percent < config.end;
@@ -36,7 +37,7 @@ class RunTracker {
 
 public:
     std::optional<bool> frame(RunConfig config, float percent, bool inPractice, bool platformer) {
-        if (m_over || platformer) return {};
+        if (m_over || m_paused || platformer) return {};
         if (m_deafened) {
             if (inPractice && !config.practice) {
                 m_deafened = false;
@@ -62,8 +63,21 @@ public:
 
     std::optional<bool> restarted() {
         auto result = this->ended();
-        m_over = false;
+        m_over = m_paused = false;
         return result;
+    }
+
+    // The pause menu opened. The next frame after resumed() deafens again if
+    // the run is still in range.
+    std::optional<bool> paused() {
+        m_paused = true;
+        if (!m_deafened) return {};
+        m_deafened = false;
+        return false;
+    }
+
+    void resumed() {
+        m_paused = false;
     }
 
     // The player changed the settings mid-run.

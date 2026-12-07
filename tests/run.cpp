@@ -14,6 +14,7 @@
 #include <string>
 
 static constexpr RunConfig ON { .enabled = true, .start = 50.f, .end = 100.f, .practice = false };
+static constexpr RunConfig TO_80_EARLY { .enabled = true, .start = 50.f, .end = 80.f, .practice = false };
 
 static void runTracker() {
     { RunTracker t;
@@ -37,6 +38,21 @@ static void runTracker() {
     { RunTracker t; check("practice off does nothing", !t.frame(ON, 60.f, true, false)); }
     { RunTracker t; auto c = ON; c.practice = true;
       check("practice on deafens", t.frame(c, 60.f, true, false) == true); }
+    { RunTracker t; t.frame(ON, 60.f, false, false);
+      check("pause undeafens", t.paused() == false);
+      check("pause undeafens once", !t.paused());
+      check("no deafen while paused", !t.frame(ON, 60.f, false, false));
+      t.resumed();
+      check("resume deafens again", t.frame(ON, 60.f, false, false) == true); }
+    { RunTracker t; check("pause without deafen does nothing", !t.paused()); t.resumed();
+      check("resume below threshold does nothing", !t.frame(ON, 40.f, false, false)); }
+    { RunTracker t; t.frame(ON, 60.f, false, false); t.paused();
+      check("restart while paused sends nothing", !t.restarted());
+      check("restart clears the pause", t.frame(ON, 60.f, false, false) == true); }
+    { RunTracker t; t.frame(ON, 60.f, false, false); t.paused();
+      check("quit while paused sends nothing", !t.ended()); }
+    { RunTracker t; t.frame(TO_80_EARLY, 60.f, false, false); t.paused(); t.resumed();
+      check("resume past the end stays undeafened", !t.frame(TO_80_EARLY, 85.f, false, false)); }
 }
 
 static constexpr RunConfig TO_80 { .enabled = true, .start = 50.f, .end = 80.f, .practice = false };

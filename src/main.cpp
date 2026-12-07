@@ -46,6 +46,8 @@ class $modify(PlayLayer) {
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
         if (m_hasCompletedLevel || !m_player1 || m_player1->m_isDead || !m_level) return;
+        // In case a way out of the pause menu skips resume().
+        if (!m_isPaused) s_tracker.resumed();
         apply(s_tracker.frame(s_config, this->getCurrentPercent(), m_isPracticeMode, m_level->isPlatformer()));
     }
 
@@ -63,6 +65,16 @@ class $modify(PlayLayer) {
         apply(s_tracker.restarted());
         s_config = level_config::load(s_levelKey);
         PlayLayer::resetLevel();
+    }
+
+    void pauseGame(bool unfocused) {
+        PlayLayer::pauseGame(unfocused);
+        if (Mod::get()->getSettingValue<bool>("pause-undeafen")) apply(s_tracker.paused());
+    }
+
+    void resume() {
+        PlayLayer::resume();
+        s_tracker.resumed();
     }
 
     void onQuit() {

@@ -23,6 +23,10 @@
 		"practice": {
 			"type": "bool", "name": "Practice Mode", "default": false,
 			"description": "Also deafen in practice mode."
+		},
+		"pause-undeafen": {
+			"type": "bool", "name": "Undeafen While Paused", "default": true,
+			"description": "Undeafens when you pause and deafens again when you resume."
 		}
 	},
 	"resources": {
